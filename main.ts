@@ -136,9 +136,11 @@ await runBars({
 
     if (!trailingStop && !hardStop && !trendBroken) return [];
 
+    // Note: entry/peak are NOT cleared here. They are cleared in the flat
+    // branch once the position is actually gone, so if this sell is ever
+    // rejected the next bar still measures the stops from the real entry
+    // instead of silently re-basing them at the current close.
     exitSeq = state.seq;
-    entryClose = null;
-    peakClose = null;
     return [
       {
         side: 'sell',
@@ -147,5 +149,12 @@ await runBars({
         max_slippage_bps: MAX_SLIPPAGE_BPS,
       },
     ];
+  },
+
+  onDone(state: BarsState) {
+    // Diagnostics only (stderr, never stdout): the final paper equity.
+    console.error(
+      `done: final equity ${state.equity.toString()} raw units after ${state.seq + 1} batches`,
+    );
   },
 });
